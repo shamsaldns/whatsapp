@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -72,6 +73,20 @@ const nextConfig: NextConfig = {
     resolveAlias: {
       "@app-messages": `./messages/${APP_LOCALE}.json`,
     },
+  },
+  // `npm run build` uses webpack because Hostinger's glibc is too old for
+  // Turbopack's native bindings. Webpack ignores `turbopack.resolveAlias`
+  // and would follow tsconfig `paths` to the English catalogue, whatever
+  // NEXT_PUBLIC_APP_LOCALE says. A `resolve.alias` can't fix that: Next
+  // applies tsconfig `paths` first. So swap the request before it resolves.
+  webpack: (config, { dir, webpack }) => {
+    config.plugins.push(
+      new webpack.NormalModuleReplacementPlugin(
+        /^@app-messages$/,
+        path.join(dir, "messages", `${APP_LOCALE}.json`),
+      ),
+    );
+    return config;
   },
   // Emit a self-contained server bundle (.next/standalone) so the
   // Docker image can run without node_modules or the Next CLI.
