@@ -1,6 +1,12 @@
+import type { NextConfig } from "next";
 import { describe, expect, it } from "vitest";
 import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
-import nextConfig from "../next.config";
+import * as configModule from "../next.config";
+
+// Hostinger swaps next.config.ts for a `module.exports` wrapper while it
+// builds, and `next build` type-checks this file too. A default import would
+// fail there with TS1192, so read `default` without relying on its type.
+const nextConfig = (configModule as unknown as { default: NextConfig }).default;
 
 async function cacheControlFor(pathname: string) {
   const rules = (await nextConfig.headers?.()) ?? [];
